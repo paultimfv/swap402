@@ -1,0 +1,7 @@
+node_modules
+contracts/out
+contracts/cache
+web/sdk.js
+.env
+.fork-block
+.vercel

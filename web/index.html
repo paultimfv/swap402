@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Anytoken Settlement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #08090b;
+    --surface: #0d0f12;
+    --surface-2: #121519;
+    --line: #1c2026;
+    --line-2: #262b33;
+    --text: #e7e9ec;
+    --muted: #7b828c;
+    --faint: #4a515b;
+    --accent: #c9d4e3;
+    --blue: #5b8cff;
+    --pos: #3fb68b;
+    --warn: #d6a64f;
+    --neg: #e0675a;
+    --sans: "Inter", -apple-system, system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { overflow-x: hidden; }
+  body { font: 13px/1.5 var(--sans); font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+  .num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .label { font-size: 10.5px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- top bar ---------- */
+  .bar { height: 52px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 24px; gap: 28px; position: sticky; top: 0; background: rgba(8,9,11,.92); backdrop-filter: blur(8px); z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: 0.02em; }
+  .brand .mark { width: 18px; height: 18px; border: 1.5px solid var(--text); position: relative; }
+  .brand .mark::after { content: ""; position: absolute; inset: 4px; background: var(--text); }
+  .brand .sub { color: var(--muted); font-weight: 400; }
+  .bar .stats { display: flex; gap: 28px; margin-left: auto; }
+  .stat { display: flex; flex-direction: column; line-height: 1.25; }
+  .stat .v { font-family: var(--mono); font-size: 12px; }
+  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--pos); margin-right: 6px; box-shadow: 0 0 0 3px rgba(63,182,139,.15); vertical-align: 1px; }
+  .dot.sim { background: var(--warn); box-shadow: 0 0 0 3px rgba(214,166,79,.15); }
+  .dot.off { background: var(--neg); box-shadow: 0 0 0 3px rgba(224,103,90,.15); }
+
+  /* ---------- layout ---------- */
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 0 24px 48px; }
+  .head { padding: 28px 0 22px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--line); }
+  .head h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; margin: 6px 0 0; }
+  .head p { margin: 6px 0 0; color: var(--muted); max-width: 620px; }
+  .head .meta { display: flex; gap: 28px; flex-shrink: 0; }
+  .head .meta > div { display: flex; flex-direction: column; gap: 4px; text-align: right; }
+  .head .meta .v { font-family: var(--mono); font-size: 12px; }
+
+  .grid { display: grid; grid-template-columns: 320px minmax(0, 1fr) 340px; border: 1px solid var(--line); border-top: 0; }
+  .col { border-right: 1px solid var(--line); min-width: 0; }
+  .col:last-child { border-right: 0; }
+  .sec-h { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .sec-h .label { color: var(--accent); }
+  .sec-h .aside { font-size: 11px; color: var(--faint); font-family: var(--mono); }
+
+  /* ---------- assets ---------- */
+  .acct { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .acct .mono { font-size: 12px; color: var(--text); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 9px 18px; font-weight: 500; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line); }
+  td { padding: 0 18px; height: 46px; border-bottom: 1px solid var(--line); }
+  th.r, td.r { text-align: right; }
+  .assets tr { cursor: pointer; transition: background .12s; }
+  .assets tbody tr:hover { background: var(--surface); }
+  .assets tr.sel { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--text); }
+  .sym { font-weight: 600; letter-spacing: 0.01em; }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--line-2); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-family: var(--sans); font-weight: 500; }
+  .tag.ok { color: var(--pos); border-color: rgba(63,182,139,.35); }
+  .tag.btn { color: var(--warn); border-color: rgba(214,166,79,.4); background: transparent; }
+  .tag.btn:hover { background: rgba(214,166,79,.08); }
+  .recv { padding: 16px 18px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); }
+  .recv .num { font-size: 16px; }
+  .flash { animation: flash 1.6s ease-out; } @keyframes flash { 0% { color: var(--pos); } 100% { color: var(--text); } }
+
+  /* ---------- ticket ---------- */
+  .resources { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+  .res { padding: 16px 18px; border-right: 1px solid var(--line); cursor: pointer; position: relative; transition: background .12s; }
+  .res:last-child { border-right: 0; }
+  .res:hover { background: var(--surface); }
+  .res.sel { background: var(--surface-2); }
+  .res.sel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--text); }
+  .res .path { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  .res .name { font-weight: 500; margin: 4px 0 10px; }
+  .res .px { font-family: var(--mono); font-size: 20px; letter-spacing: -0.02em; }
+  .res .px small { font-size: 11px; color: var(--muted); margin-left: 4px; }
+
+  .ticket { padding: 22px 18px 4px; }
+  .legs { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: stretch; border: 1px solid var(--line); }
+  .leg { padding: 16px; min-width: 0; }
+  .leg .amt { font-family: var(--mono); font-size: 24px; letter-spacing: -0.03em; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .leg .amt small { font-size: 13px; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+  .leg .sub { color: var(--muted); font-size: 11.5px; margin-top: 4px; font-family: var(--mono); }
+  .arrow { border-left: 1px solid var(--line); border-right: 1px solid var(--line); display: grid; place-items: center; color: var(--faint); }
+  .terms { margin-top: 18px; }
+  .terms .row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+  .terms .row:last-child { border-bottom: 0; }
+  .terms .k { color: var(--muted); }
+  .terms .v { font-family: var(--mono); font-size: 12px; text-align: right; overflow-wrap: anywhere; }
+  .notice { margin-top: 14px; padding: 10px 12px; border: 1px solid rgba(214,166,79,.3); color: var(--warn); font-size: 12px; display: none; }
+  .notice.err { border-color: rgba(224,103,90,.35); color: var(--neg); }
+  .actions { display: flex; gap: 10px; padding: 18px; border-top: 1px solid var(--line); margin-top: 18px; }
+  .btn-primary { flex: 1; height: 42px; background: var(--text); color: #0a0b0d; border: 0; font-weight: 600; letter-spacing: 0.01em; transition: opacity .15s; }
+  .btn-primary:hover:not(:disabled) { opacity: .88; }
+  .btn-primary:disabled { opacity: .3; cursor: default; }
+  .btn-sec { height: 42px; padding: 0 16px; background: transparent; color: var(--text); border: 1px solid var(--line-2); }
+  .btn-sec:hover { background: var(--surface); }
+
+  .response { margin: 0 18px 18px; border: 1px solid var(--line); display: none; }
+  .response .rh { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .response .body { padding: 14px; }
+  .response .quote-text { font-size: 15px; line-height: 1.5; }
+  .response pre { margin: 0; font: 11.5px/1.55 var(--mono); color: var(--muted); white-space: pre-wrap; word-break: break-all; max-height: 280px; overflow: auto; }
+  .status { font-family: var(--mono); font-size: 11px; }
+  .status.ok { color: var(--pos); } .status.bad { color: var(--warn); }
+
+  /* ---------- lifecycle ---------- */
+  .steps { list-style: none; margin: 0; padding: 18px 18px 6px; }
+  .step { display: grid; grid-template-columns: 20px 1fr auto; gap: 12px; position: relative; padding-bottom: 20px; }
+  .step::before { content: ""; position: absolute; left: 9px; top: 20px; bottom: 0; width: 1px; background: var(--line-2); }
+  .step:last-child::before { display: none; }
+  .step .node { width: 19px; height: 19px; border: 1px solid var(--line-2); background: var(--bg); display: grid; place-items: center; font: 500 9.5px var(--mono); color: var(--faint); position: relative; z-index: 1; }
+  .step .t { font-weight: 500; color: var(--muted); }
+  .step .d { font-size: 11.5px; color: var(--faint); margin-top: 2px; font-family: var(--mono); overflow-wrap: anywhere; }
+  .step .ms { font: 11px var(--mono); color: var(--faint); padding-top: 2px; }
+  .step.active .node { border-color: var(--text); color: var(--text); animation: pulse 1.1s ease-in-out infinite; }
+  .step.active .t { color: var(--text); }
+  .step.done .node { border-color: var(--pos); background: var(--pos); color: #06120c; }
+  .step.done .t { color: var(--text); }
+  .step.done .ms { color: var(--muted); }
+  .step.fail .node { border-color: var(--neg); color: var(--neg); }
+  .step.fail .t { color: var(--neg); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(231,233,236,.08); } }
+  .guarantees { border-top: 1px solid var(--line); padding: 16px 18px; display: grid; gap: 12px; }
+  .g { display: grid; grid-template-columns: 14px 1fr; gap: 10px; color: var(--muted); font-size: 12px; }
+  .g b { color: var(--text); font-weight: 500; }
+  .g svg { margin-top: 3px; }
+
+  /* ---------- ledger ---------- */
+  .ledger { margin-top: 24px; border: 1px solid var(--line); }
+  .ledger table td { font-family: var(--mono); font-size: 12px; height: 40px; white-space: nowrap; }
+  .ledger table td.sans { font-family: var(--sans); }
+  .ledger .empty td { color: var(--faint); font-family: var(--sans); text-align: center; height: 56px; }
+  .ledger .scroll { overflow-x: auto; }
+
+  .foot { display: flex; justify-content: space-between; gap: 24px; padding: 18px 0 0; color: var(--faint); font-size: 12px; }
+  .foot a { color: var(--accent); text-decoration: none; white-space: nowrap; border-bottom: 1px solid var(--line-2); }
+  .foot a:hover { border-color: var(--accent); }
+  .sim-only { display: none; } body.sim .sim-only { display: inline; } body.sim .live-only { display: none; }
+  @media (max-width: 1180px) {
+    .grid { grid-template-columns: 300px minmax(0, 1fr); }
+    .col.life { grid-column: 1 / -1; border-top: 1px solid var(--line); border-right: 0; }
+  }
+  @media (max-width: 760px) {
+    .bar { padding: 0 16px; gap: 16px; } .bar .stats .stat.hide-sm { display: none; }
+    .wrap { padding: 0 16px 40px; }
+    .head { flex-direction: column; align-items: flex-start; } .head .meta { gap: 20px; flex-wrap: wrap; } .head .meta > div { text-align: left; }
+    .grid { grid-template-columns: 1fr; } .col { border-right: 0; border-bottom: 1px solid var(--line); }
+    .legs { grid-template-columns: 1fr; } .arrow { border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); height: 32px; } .arrow svg { transform: rotate(90deg); }
+    .resources { grid-template-columns: 1fr; } .res { border-right: 0; border-bottom: 1px solid var(--line); }
+    .terms .row { flex-direction: column; gap: 2px; } .terms .v { text-align: left; }
+    .actions { flex-direction: column; } .btn-sec { width: 100%; }
+    .foot { flex-direction: column; gap: 10px; }
+    .leg .amt { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand"><span class="mark"></span>ANYTOKEN <span class="sub">/ x402</span></div>
+  <div class="stats">
+    <div class="stat"><span class="label">Mode</span><span class="v"><span class="dot" id="modeDot"></span><span id="mode">Live · fork</span></span></div>
+    <div class="stat hide-sm"><span class="label">Network</span><span class="v">Base · 8453 <span style="color:var(--faint)">fork</span></span></div>
+    <div class="stat hide-sm"><span class="label">Block</span><span class="v" id="block">–</span></div>
+    <div class="stat hide-sm"><span class="label">Facilitator</span><span class="v"><span class="dot" id="facDot"></span><span id="fac">–</span></span></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="head">
+    <div>
+      <div class="label">Settlement console · scheme exact-swap</div>
+      <h1>Pay any x402 resource in any asset.</h1>
+      <p>The merchant prices in USDC. You authorize one gasless Permit2 signature in the asset you hold. The facilitator routes and settles atomically. The merchant receives the exact amount or the transaction reverts.</p>
+    </div>
+    <div class="meta">
+      <div><span class="label">Settler</span><span class="v" id="mSettler">–</span></div>
+      <div><span class="label">Permit2</span><span class="v" id="mPermit2">–</span></div>
+      <div><span class="label">Merchant</span><span class="v" id="mMerchant">–</span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- assets -->
+    <section class="col">
+      <div class="sec-h"><span class="label">Payment source</span><span class="aside">select asset</span></div>
+      <div class="acct"><span class="label" style="letter-spacing:.08em">Payer</span><span class="mono" id="addr">–</span></div>
+      <table class="assets">
+        <thead><tr><th>Asset</th><th class="r">Balance</th><th class="r">Permit2</th></tr></thead>
+        <tbody id="tokens"></tbody>
+      </table>
+      <div class="recv"><span class="label">Merchant USDC</span><span class="num" id="merchant">–</span></div>
+    </section>
+
+    <!-- ticket -->
+    <section class="col">
+      <div class="sec-h"><span class="label">Order ticket</span><span class="aside" id="quoteAge">–</span></div>
+      <div class="resources" id="endpoints"></div>
+      <div class="ticket">
+        <div class="legs">
+          <div class="leg">
+            <div class="label">You authorize</div>
+            <div class="amt" id="payAmt">–</div>
+            <div class="sub" id="payMax">max –</div>
+          </div>
+          <div class="arrow"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.2"/></svg></div>
+          <div class="leg">
+            <div class="label">Merchant receives</div>
+            <div class="amt" id="recvAmt">–</div>
+            <div class="sub">exact · guaranteed on-chain</div>
+          </div>
+        </div>
+        <div class="terms">
+          <div class="row"><span class="k">Route</span><span class="v" id="tRoute">–</span></div>
+          <div class="row"><span class="k">Effective rate</span><span class="v" id="tRate">–</span></div>
+          <div class="row"><span class="k">Slippage tolerance</span><span class="v">1.00% · unused input refunded</span></div>
+          <div class="row"><span class="k">Authorization</span><span class="v">Permit2 witness · off-chain · 0 gas</span></div>
+          <div class="row"><span class="k">Settlement</span><span class="v">Atomic · single transaction</span></div>
+        </div>
+        <div class="notice" id="notice"></div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="pay" disabled>Authorize &amp; settle</button>
+        <button class="btn-sec" id="raw">Inspect 402</button>
+      </div>
+      <div class="response" id="response">
+        <div class="rh"><span class="label">Response</span><span class="status" id="respStatus"></span></div>
+        <div class="body" id="respBody"></div>
+      </div>
+    </section>
+
+    <!-- lifecycle -->
+    <section class="col life">
+      <div class="sec-h"><span class="label">Settlement lifecycle</span><span class="aside" id="total">–</span></div>
+      <ol class="steps" id="steps"></ol>
+      <div class="guarantees">
+        <div class="g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l4.5 2v3c0 2.6-1.9 4.4-4.5 5-2.6-.6-4.5-2.4-4.5-5V3L6 1z" stroke="currentColor"/></svg><span><b>Payer bound by maxIn + deadline.</b> The signature can't be spent above the quoted ceiling or after expiry.</span></div>
+        <div class="g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.2l2.6 2.6L10 3.4" stroke="currentColor"/></svg><span><b>Merchant gets the exact amount.</b> The witness fixes payTo, asset, amount and resource. Anything less reverts.</span></div>
+        <div class="g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1.5" y="5" width="9" height="6" stroke="currentColor"/><path d="M3.5 5V3.5a2.5 2.5 0 015 0V5" stroke="currentColor"/></svg><span><b>Facilitator can't redirect funds.</b> It chooses the route; the contract validates path endpoints.</span></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="ledger">
+    <div class="sec-h"><span class="label">Session ledger</span><span class="aside" id="ledgerCount">0 settlements</span></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Time</th><th>Resource</th><th class="r">Paid</th><th class="r">Received</th><th>Route</th><th class="r">Latency</th><th>Transaction</th></tr></thead>
+        <tbody id="ledger"><tr class="empty"><td colspan="7">No settlements yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span class="sim-only">Simulation. Quotes are a snapshot of real Uniswap V3 routes on Base; no transactions are sent. The full stack (settlement contract, facilitator, SDK) runs end-to-end against a Base mainnet fork.</span>
+    <span class="live-only">Live mode · local Anvil fork of Base mainnet.</span>
+    <a href="https://github.com/paultimfv/x402-anytoken" target="_blank" rel="noopener">Source &amp; contracts ↗</a>
+  </footer>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+
+// Live mode when served by `npm run demo` (it exposes /config.json); otherwise a self-contained simulation.
+async function boot() {
+  if (!new URLSearchParams(location.search).has("sim")) {
+    try {
+      const r = await fetch("/config.json");
+      if (r.ok && r.headers.get("content-type")?.includes("json")) {
+        const cfg = await r.json();
+        const { createDemoClient } = await import("./sdk.js");
+        return { cfg, client: createDemoClient(cfg) };
+      }
+    } catch {}
+  }
+  const { simConfig, createSimClient } = await import("./sim.js");
+  return { cfg: simConfig, client: createSimClient(simConfig) };
+}
+const { cfg, client } = await boot();
+if (client.simulated) {
+  document.body.classList.add("sim");
+  $("mode").textContent = "Simulation";
+  $("modeDot").className = "dot sim";
+}
+const short = (a, n = 4) => a ? `${a.slice(0, 2 + n)}…${a.slice(-n)}` : "–";
+const tok = (a) => cfg.tokens.find((t) => t.address.toLowerCase() === a?.toLowerCase());
+const fmt = (v, max = 6) => {
+  const n = Number(v);
+  if (n === 0) return "0";
+  if (n < 1e-6) return n.toExponential(2);
+  const digits = n >= 1000 ? 2 : n >= 1 ? 4 : max;
+  return n.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: n >= 1000 ? 2 : 0 });
+};
+const now = () => new Date().toLocaleTimeString("en-GB", { hour12: false });
+
+let token = tok(cfg.tokens.find((t) => t.symbol === "DEGEN")?.address)?.address ?? cfg.tokens[0].address;
+let endpoint = cfg.endpoints[0];
+let wallet = [];
+let lastQuote = null;
+const ledger = [];
+
+$("addr").textContent = short(client.address, 6);
+$("mSettler").textContent = short(cfg.settler);
+$("mPermit2").textContent = short(cfg.permit2);
+$("mMerchant").textContent = short(cfg.merchant);
+
+// ---------- header telemetry ----------
+async function telemetry() {
+  try { $("block").textContent = Number(await client.blockNumber()).toLocaleString("en-US"); } catch {}
+  try {
+    const s = await client.facilitatorStatus(cfg.facilitatorUrl);
+    $("fac").textContent = s.scheme ?? "online";
+    $("facDot").className = "dot";
+  } catch { $("fac").textContent = "offline"; $("facDot").className = "dot off"; }
+}
+telemetry(); setInterval(telemetry, 6000);
+
+// ---------- assets ----------
+async function refresh() {
+  wallet = await client.balances();
+  $("tokens").innerHTML = "";
+  for (const t of wallet) {
+    const tr = document.createElement("tr");
+    if (t.address === token) tr.className = "sel";
+    tr.innerHTML = `<td><span class="sym">${t.symbol}</span></td><td class="r num">${fmt(t.balance)}</td><td class="r"></td>`;
+    const cell = tr.lastElementChild;
+    if (t.approved) cell.innerHTML = `<span class="tag ok">Active</span>`;
+    else {
+      const b = document.createElement("button");
+      b.className = "tag btn"; b.textContent = "Enable";
+      b.title = "One-time Permit2 approval for this asset";
+      b.onclick = async (e) => {
+        e.stopPropagation(); b.disabled = true; b.textContent = "Pending";
+        await client.approvePermit2(t.address); await refresh(); requote();
+      };
+      cell.append(b);
+    }
+    tr.onclick = () => { if (token !== t.address) { token = t.address; refresh(); requote(); } };
+    $("tokens").append(tr);
+  }
+  const m = fmt(await client.merchantUsdc());
+  if ($("merchant").textContent !== m) {
+    $("merchant").textContent = m;
+    $("merchant").classList.remove("flash"); void $("merchant").offsetWidth; $("merchant").classList.add("flash");
+  }
+}
+
+// ---------- resources ----------
+function renderEndpoints() {
+  $("endpoints").innerHTML = "";
+  for (const e of cfg.endpoints) {
+    const el = document.createElement("div");
+    el.className = "res" + (e === endpoint ? " sel" : "");
+    el.innerHTML = `<div class="path">GET ${e.path}</div><div class="name">${e.label}</div><div class="px">${e.price.replace("$", "")}<small>USDC</small></div>`;
+    el.onclick = () => { if (endpoint !== e) { endpoint = e; renderEndpoints(); requote(); } };
+    $("endpoints").append(el);
+  }
+}
+
+// ---------- quote ----------
+function notice(msg, err = false) {
+  $("notice").style.display = msg ? "block" : "none";
+  $("notice").className = "notice" + (err ? " err" : "");
+  $("notice").textContent = msg ?? "";
+}
+let seq = 0;
+async function requote() {
+  const s = ++seq;
+  const t = tok(token);
+  $("pay").disabled = true;
+  $("payAmt").innerHTML = `<span style="color:var(--faint)">quoting…</span>`;
+  $("tRoute").textContent = "–"; $("tRate").textContent = "–";
+  notice(null);
+  try {
+    const { req, quote } = await client.preview(cfg.apiUrl + endpoint.path, token);
+    if (s !== seq) return;
+    lastQuote = quote;
+    const exp = client.formatUnits(BigInt(quote.amountIn), t.decimals);
+    const max = client.formatUnits(BigInt(quote.maxIn), t.decimals);
+    const out = client.formatUnits(BigInt(req.amount), 6);
+    $("payAmt").innerHTML = `${fmt(exp, 8)}<small>${t.symbol}</small>`;
+    $("payMax").textContent = `max ${fmt(max, 8)} ${t.symbol}`;
+    $("recvAmt").innerHTML = `${Number(out).toFixed(2)}<small>USDC</small>`;
+    const fees = [...quote.route.matchAll(/-(\d+)->/g)].map((m) => (m[1] / 10000).toFixed(2) + "%");
+    $("tRoute").innerHTML = quote.route.replace(/ -\d+-> /g, " → ") + (fees.length ? `<span style="color:var(--faint)"> · ${fees.join(" / ")} pools</span>` : "");
+    $("tRate").textContent = t.symbol === "USDC" ? "1 : 1" : `1 ${t.symbol} = ${fmt(Number(out) / Number(exp), 6)} USDC`;
+    $("quoteAge").textContent = `quoted ${now()}`;
+    const w = wallet.find((x) => x.address === token);
+    if (w && !w.approved) notice(`${w.symbol} requires a one-time Permit2 approval before it can be used. Select Enable in the asset table.`);
+    $("pay").disabled = !(w && w.approved);
+  } catch (e) {
+    if (s !== seq) return;
+    $("payAmt").textContent = "–";
+    notice(e.message, true);
+  }
+}
+
+// ---------- lifecycle ----------
+const STEPS = [
+  ["Payment required", "402 · scheme exact-swap"],
+  ["Quote", "facilitator /quote"],
+  ["Authorize", "Permit2 witness signature"],
+  ["Verify & settle", "facilitator /settle → on-chain swap"],
+  ["Delivered", "200 OK · PAYMENT-RESPONSE"],
+];
+let stepState = [];
+function renderSteps() {
+  $("steps").innerHTML = STEPS.map(([t, d], i) => {
+    const st = stepState[i] ?? {};
+    return `<li class="step ${st.state ?? ""}"><span class="node">${st.state === "done" ? "✓" : st.state === "fail" ? "×" : i + 1}</span>
+      <div><div class="t">${t}</div><div class="d">${st.detail ?? d}</div></div><span class="ms">${st.ms != null ? st.ms + " ms" : ""}</span></li>`;
+  }).join("");
+}
+renderSteps();
+
+let tPrev = 0;
+function mark(i, state, detail) {
+  const t = performance.now();
+  if (state === "done") stepState[i] = { state, detail, ms: Math.round(t - tPrev) };
+  else stepState[i] = { state, detail };
+  if (state === "done" && i + 1 < STEPS.length) { stepState[i + 1] = { state: "active" }; }
+  tPrev = t;
+  renderSteps();
+}
+
+// ---------- actions ----------
+function showResponse(status, cls, html) {
+  $("response").style.display = "block";
+  $("respStatus").textContent = status;
+  $("respStatus").className = "status " + cls;
+  $("respBody").innerHTML = html;
+}
+
+$("raw").onclick = async () => {
+  const { status, body } = await client.inspect(cfg.apiUrl + endpoint.path);
+  showResponse(`${status} Payment Required`, "bad", `<pre>${JSON.stringify(body, null, 2).replace(/</g, "&lt;")}</pre>`);
+};
+
+$("pay").onclick = async () => {
+  const t = tok(token);
+  $("pay").disabled = true; $("pay").textContent = "Settling…";
+  stepState = []; tPrev = performance.now();
+  const t0 = tPrev;
+  stepState[0] = { state: "active" }; renderSteps();
+  try {
+    const { response, settlement, quote } = await client.pay(cfg.apiUrl + endpoint.path, token, {
+      onQuote: (q) => {
+        mark(0, "done", `${endpoint.price} USDC to ${short(cfg.merchant)}`);
+        mark(1, "done", `max ${fmt(client.formatUnits(BigInt(q.maxIn), t.decimals), 8)} ${t.symbol}`);
+        return true;
+      },
+      onSigned: (p) => mark(2, "done", `sig ${p.payload.signature.slice(0, 10)}… · nonce ${p.payload.permit.nonce.slice(0, 6)}…`),
+    });
+    const body = await response.json();
+    if (response.status !== 200) throw new Error(body.error ?? `HTTP ${response.status}`);
+    const paid = client.formatUnits(BigInt(settlement.amountIn), t.decimals);
+    mark(3, "done", `tx ${short(settlement.transaction, 6)}`);
+    mark(4, "done", `${fmt(paid, 8)} ${t.symbol} → ${endpoint.price.replace("$", "")} USDC`);
+    const total = Math.round(performance.now() - t0);
+    $("total").textContent = `${total} ms end-to-end`;
+    showResponse("200 OK", "ok", `
+      <div class="quote-text">${body.fortune ?? body.report}</div>
+      <div class="terms" style="margin-top:12px">
+        <div class="row"><span class="k">Paid</span><span class="v">${fmt(paid, 10)} ${t.symbol}</span></div>
+        <div class="row"><span class="k">Received by merchant</span><span class="v">${endpoint.price.replace("$", "")} USDC</span></div>
+        <div class="row"><span class="k">Transaction</span><span class="v">${settlement.transaction}${client.simulated ? ` <span class="tag" style="margin-left:6px">simulated</span>` : ""}</span></div>
+      </div>`);
+    ledger.unshift({ time: now(), path: endpoint.path, paid: `${fmt(paid, 8)} ${t.symbol}`, recv: `${endpoint.price.replace("$", "")} USDC`, route: quote.route.replace(/ -\d+-> /g, " → "), ms: total, tx: settlement.transaction });
+    renderLedger();
+  } catch (e) {
+    const i = stepState.findIndex((s) => s?.state === "active");
+    if (i >= 0) mark(i, "fail", e.message);
+    showResponse("Failed", "bad", `<div style="color:var(--neg)">${e.message}</div>`);
+  }
+  $("pay").textContent = "Authorize & settle";
+  await refresh(); requote();
+};
+
+function renderLedger() {
+  $("ledgerCount").textContent = `${ledger.length} settlement${ledger.length === 1 ? "" : "s"}`;
+  $("ledger").innerHTML = ledger.map((r) => `<tr>
+    <td>${r.time}</td><td>${r.path}</td><td class="r">${r.paid}</td><td class="r">${r.recv}</td>
+    <td class="sans" style="color:var(--muted)">${r.route}</td><td class="r">${r.ms} ms</td><td style="color:var(--muted)">${short(r.tx, 8)}</td></tr>`).join("");
+}
+
+renderEndpoints();
+await refresh();
+requote();
+</script>
+</body>
+</html>
