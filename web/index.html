@@ -203,7 +203,7 @@
     <!-- assets -->
     <section class="col">
       <div class="sec-h"><span class="label">Payment source</span><span class="aside">select asset</span></div>
-      <div class="acct"><span class="label" style="letter-spacing:.08em">Payer</span><span class="mono" id="addr">–</span></div>
+      <div class="acct" style="gap:10px"><span class="label" style="letter-spacing:.08em;white-space:nowrap" id="payerLabel">Payer</span><span class="mono" id="addr">–</span><button class="tag btn" id="connect" style="display:none;white-space:nowrap;cursor:pointer">Connect wallet</button></div>
       <table class="assets">
         <thead><tr><th>Asset</th><th class="r">Balance</th><th class="r">Permit2</th></tr></thead>
         <tbody id="tokens"></tbody>
@@ -287,25 +287,30 @@ async function boot() {
       const r = await fetch("/config.json");
       if (r.ok && r.headers.get("content-type")?.includes("json")) {
         const cfg = await r.json();
-        const { createDemoClient } = await import("./sdk.js");
-        return { cfg, client: createDemoClient(cfg) };
+        const sdk = await import("./sdk.js");
+        return { cfg, sdk, client: cfg.hosted ? sdk.createHostedClient(cfg) : sdk.createDemoClient(cfg) };
       }
     } catch {}
   }
   const { simConfig, createSimClient } = await import("./sim.js");
   return { cfg: simConfig, client: createSimClient(simConfig) };
 }
-const { cfg, client } = await boot();
+let { cfg, sdk, client } = await boot();
 if (client.simulated) {
   document.body.classList.add("sim");
   $("mode").textContent = "Simulation";
   $("modeDot").className = "dot sim";
+} else if (cfg.hosted) {
+  $("mode").textContent = cfg.mode;
+  $("network").innerHTML = `Base · 8453 <span style="color:var(--faint)">mainnet</span>`;
+  $("liveNote").innerHTML = `Live on Base mainnet. Every settlement is a real transaction. The demo wallet pays with real AERO or VVV (one try per 15s); connect your own wallet to pay with yours. <a href="?sim">Simulation</a>`;
+  $("connect").style.display = "";
 } else if (cfg.chainId === 84532) {
   $("mode").textContent = cfg.mode ?? "Live · testnet";
   $("network").innerHTML = `Base Sepolia · 84532`;
   $("liveNote").textContent = "Live mode · Base Sepolia testnet. Test tokens settle into Circle testnet USDC; every settlement is a real transaction.";
 }
-const txLink = (h, n) => cfg.explorer && cfg.chainId !== 8453 && !client.simulated
+const txLink = (h, n) => cfg.explorer && !/fork/i.test(cfg.mode ?? "") && !client.simulated
   ? `<a class="txl" href="${cfg.explorer}/tx/${h}" target="_blank" rel="noopener">${n ? short(h, n) : h} ↗</a>` : (n ? short(h, n) : h);
 const short = (a, n = 4) => a ? `${a.slice(0, 2 + n)}…${a.slice(-n)}` : "–";
 const tok = (a) => cfg.tokens.find((t) => t.address.toLowerCase() === a?.toLowerCase());
@@ -318,13 +323,30 @@ const fmt = (v, max = 6) => {
 };
 const now = () => new Date().toLocaleTimeString("en-GB", { hour12: false });
 
-let token = tok(cfg.tokens.find((t) => t.symbol === "DEGEN")?.address)?.address ?? cfg.tokens[0].address;
+let token = (cfg.demoTokens ?? cfg.tokens).find((t) => t.symbol === (cfg.hosted ? "AERO" : "DEGEN"))?.address ?? cfg.tokens[0].address;
 let endpoint = cfg.endpoints[0];
 let wallet = [];
 let lastQuote = null;
 const ledger = [];
 
 $("addr").textContent = short(client.address, 6);
+if (cfg.hosted) $("payerLabel").textContent = "Demo wallet";
+$("connect").onclick = async () => {
+  const b = $("connect"); b.disabled = true; b.textContent = "Connecting…";
+  try {
+    client = await sdk.createInjectedClient(cfg);
+    $("payerLabel").textContent = "Your wallet";
+    $("addr").textContent = short(client.address, 6);
+    b.style.display = "none";
+    await refresh();
+    const held = wallet.find((t) => Number(t.balance) > 0);
+    if (held) token = held.address;
+    await refresh(); requote();
+  } catch (e) {
+    b.disabled = false; b.textContent = "Connect wallet";
+    notice(e.message, true);
+  }
+};
 $("mSettler").textContent = short(cfg.settler);
 $("mPermit2").textContent = short(cfg.permit2);
 $("mMerchant").textContent = short(cfg.merchant);

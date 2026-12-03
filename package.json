@@ -8,6 +8,8 @@
     "build:contracts": "cd contracts && forge build",
     "demo": "tsx src/demo/run.ts",
     "demo:cli": "tsx src/demo/cli.ts",
+    "build:hosted": "node scripts/build-hosted.mjs",
+    "deploy": "node scripts/build-hosted.mjs && cd web && vercel deploy --prod",
     "typecheck": "tsc --noEmit",
     "demo:mainnet": "tsx src/demo/mainnet.ts",
     "demo:sepolia": "X402_CHAIN=base-sepolia tsx src/demo/sepolia.ts"

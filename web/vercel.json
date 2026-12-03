@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/config.json", "destination": "/api/config" },
+    { "source": "/facilitator/:op", "destination": "/api/facilitator?p=:op" }
+  ],
+  "functions": { "api/*.mjs": { "maxDuration": 60 } }
+}

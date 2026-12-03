@@ -11,7 +11,7 @@ Token abstraction for [x402](https://x402.org). The merchant prices in USDC; the
 
 The payer signed once off-chain for each payment. The facilitator submitted and paid the gas for both settlements (`npm run demo:mainnet`, script in `src/demo/mainnet.ts`).
 
-**Interactive demo (simulation):** https://x402-anytoken.vercel.app replays a snapshot of real Uniswap V3 quotes on Base. Run it locally (below) to settle for real against a Base mainnet fork, or on Base Sepolia (`npm run demo:sepolia`).
+**Try it live:** https://x402-anytoken.vercel.app settles real payments on Base mainnet. Click *Authorize & settle* to pay from the demo wallet (real AERO or VVV, no wallet needed), or connect your own wallet to pay with whatever you hold. The facilitator and paid API run as Vercel functions (`src/hosted/`). `?sim` gives the offline simulation, which replays a snapshot of real Uniswap V3 quotes. Run it locally (below) to settle for real against a Base mainnet fork, or on Base Sepolia (`npm run demo:sepolia`).
 
 ```
 client                         resource server                  facilitator                 chain

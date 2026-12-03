@@ -7,3 +7,4 @@ web/sdk.js
 .vercel
 .sepolia.json
 .mainnet.json
+web/api/
