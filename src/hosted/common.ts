@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Address, Hex } from "viem";
 import { BASE, DEMO_TOKENS } from "../protocol/chain.js";
 
-export const PUBLIC_URL = process.env.PUBLIC_URL ?? "https://x402-anytoken.vercel.app";
+export const PUBLIC_URL = process.env.PUBLIC_URL ?? "https://swap402.paultimofeev.com";
 export const RPC = process.env.BASE_RPC ?? "https://mainnet.base.org";
 export const SETTLER: Address = "0x96a0beb306911588bd3a8dc7ce6abee639e53483";
 export const MERCHANT: Address = "0x7b01102368d53D2607bEADD4E8D29669b9758eCF";
