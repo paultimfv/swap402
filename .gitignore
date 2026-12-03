@@ -6,3 +6,4 @@ web/sdk.js
 .fork-block
 .vercel
 .sepolia.json
+.mainnet.json

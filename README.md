@@ -2,7 +2,16 @@
 
 Token abstraction for [x402](https://x402.org). The merchant prices in USDC; the payer pays with **any ERC-20 they hold**. It takes one off-chain signature, needs no swap step and no gas from the payer, and the merchant gets exactly what it asked for.
 
-**Demo (simulation):** https://x402-anytoken.vercel.app. The hosted page simulates settlement using a snapshot of real Uniswap V3 quotes on Base. Run it locally (below) to settle for real against a Base mainnet fork, or on Base Sepolia (`npm run demo:sepolia`).
+**Live on Base mainnet.** The settler is deployed at [`0x96a0…3483`](https://basescan.org/address/0x96a0beb306911588bd3a8dc7ce6abee639e53483), and these payments went through the full x402 flow with real tokens:
+
+| Paid with | Payer spent | Route | Merchant received | Tx |
+|---|---|---|---|---|
+| AERO | 0.0260 AERO | AERO → USDC (0.3%) | 0.01 USDC exact | [0xadb6…4256](https://basescan.org/tx/0xadb6d980d6584bfba1e7c3ba3581eff6ab424e16daed035497f64b520b134256) |
+| VVV | 0.000427 VVV | VVV → WETH → USDC | 0.01 USDC exact | [0x02ef…7d23](https://basescan.org/tx/0x02efeca3b19df9a8eb1ae623853cc25d7ae42042b3ad8cc6b54f3de6d0e77d23) |
+
+The payer signed once off-chain for each payment. The facilitator submitted and paid the gas for both settlements (`npm run demo:mainnet`, script in `src/demo/mainnet.ts`).
+
+**Interactive demo (simulation):** https://x402-anytoken.vercel.app replays a snapshot of real Uniswap V3 quotes on Base. Run it locally (below) to settle for real against a Base mainnet fork, or on Base Sepolia (`npm run demo:sepolia`).
 
 ```
 client                         resource server                  facilitator                 chain
@@ -105,7 +114,7 @@ const { response, settlement } = await fetchWithAnyToken(url, {}, {
 
 | | Status |
 |---|---|
-| Settler contract, Permit2 witness, path validation, refunds | real, runs against live Base state on the fork |
+| Settler contract, Permit2 witness, path validation, refunds | real: deployed on Base mainnet and settled real AERO and VVV payments (above) |
 | Wire format | x402 v2 shape (`PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE`, CAIP-2 networks). Accepts `X-PAYMENT` too. Not yet run against the official `@x402/*` packages |
 | Routing | Uniswap V3 only, direct or one hop via WETH/USDC. Swap `src/protocol/router.ts` for an aggregator to cover long-tail tokens |
 | Facilitator fee | none. The natural place is a `fee` field in the witness, paid from input |
