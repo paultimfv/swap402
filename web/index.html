@@ -205,12 +205,11 @@
 </head>
 <body>
 <div class="bar">
-  <div class="brand"><span class="mark"></span>Swap402 <span class="sub">pay x402 in any token</span></div>
+  <div class="brand"><span class="mark"></span>Swap402</div>
   <div class="stats">
     <div class="stat"><span class="label">Mode</span><span class="v"><span class="dot" id="modeDot"></span><span id="mode">Live · fork</span></span></div>
-    <div class="stat hide-sm"><span class="label">Network</span><span class="v" id="network">Base · 8453 <span style="color:var(--faint)">fork</span></span></div>
-    <div class="stat hide-sm"><span class="label">Block</span><span class="v" id="block">–</span></div>
-    <div class="stat hide-sm"><span class="label">Facilitator</span><span class="v"><span class="dot" id="facDot"></span><span id="fac">–</span></span></div>
+    <div class="stat hide-sm"><span class="label">Network</span><span class="v" id="network">Base fork</span></div>
+        <div class="stat hide-sm"><span class="label">Facilitator</span><span class="v"><span class="dot" id="facDot"></span><span id="fac">–</span></span></div>
   </div>
 </div>
 
@@ -218,10 +217,9 @@
   <div class="head">
     <div>
       <h1>Pay any x402 endpoint in any token.</h1>
-      <p>The merchant prices in USDC. You sign once, gas-free, with whatever token you hold. The facilitator swaps and settles in one transaction, and the merchant gets the exact amount or nothing moves.</p>
+      <p>The merchant prices in USDC. You pay with any token you hold: one signature, no gas. The merchant always gets the exact amount.</p>
       <div class="meta">
-        <div><span class="label">Settler contract</span><span class="v" id="mSettler">–</span></div>
-        <div><span class="label">Permit2</span><span class="v" id="mPermit2">–</span></div>
+        <div><span class="label">Contract</span><span class="v" id="mSettler">–</span></div>
         <div><span class="label">Merchant</span><span class="v" id="mMerchant">–</span></div>
       </div>
     </div>
@@ -234,7 +232,7 @@
   <div class="grid">
     <!-- assets -->
     <section class="col">
-      <div class="sec-h"><span class="label">Payment source</span><span class="aside">select asset</span></div>
+      <div class="sec-h"><span class="label">Pay with</span></div>
       <div class="acct" style="gap:10px"><span class="label" style="letter-spacing:.08em;white-space:nowrap" id="payerLabel">Payer</span><span class="mono" id="addr">–</span><button class="tag btn" id="connect" style="display:none;white-space:nowrap;cursor:pointer">Connect wallet</button></div>
       <table class="assets">
         <thead><tr><th>Asset</th><th class="r">Balance</th><th class="r">Permit2</th></tr></thead>
@@ -245,7 +243,7 @@
 
     <!-- ticket -->
     <section class="col">
-      <div class="sec-h"><span class="label">Order ticket</span><span class="aside" id="quoteAge">–</span></div>
+      <div class="sec-h"><span class="label">Buy</span><span class="aside" id="quoteAge" hidden></span></div>
       <div class="resources" id="endpoints"></div>
       <div class="ticket">
         <div class="legs">
@@ -258,15 +256,12 @@
           <div class="leg">
             <div class="label">Merchant receives</div>
             <div class="amt" id="recvAmt">–</div>
-            <div class="sub">exact · guaranteed on-chain</div>
+            <div class="sub">exact</div>
           </div>
         </div>
         <div class="terms">
           <div class="row"><span class="k">Route</span><span class="v" id="tRoute">–</span></div>
-          <div class="row"><span class="k">Effective rate</span><span class="v" id="tRate">–</span></div>
-          <div class="row"><span class="k">Slippage tolerance</span><span class="v">1.00% · unused input refunded</span></div>
-          <div class="row"><span class="k">Authorization</span><span class="v">Permit2 witness · off-chain · 0 gas</span></div>
-          <div class="row"><span class="k">Settlement</span><span class="v">Atomic · single transaction</span></div>
+          <div class="row"><span class="k">Rate</span><span class="v" id="tRate">–</span></div>
         </div>
         <div class="notice" id="notice"></div>
       </div>
@@ -282,30 +277,25 @@
 
     <!-- lifecycle -->
     <section class="col life">
-      <div class="sec-h"><span class="label">Settlement lifecycle</span><span class="aside" id="total">–</span></div>
+      <div class="sec-h"><span class="label">What happens</span><span class="aside" id="total">–</span></div>
       <ol class="steps" id="steps"></ol>
-      <div class="guarantees">
-        <div class="g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1l4.5 2v3c0 2.6-1.9 4.4-4.5 5-2.6-.6-4.5-2.4-4.5-5V3L6 1z" stroke="currentColor"/></svg><span><b>Payer bound by maxIn + deadline.</b> The signature can't be spent above the quoted ceiling or after expiry.</span></div>
-        <div class="g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.2l2.6 2.6L10 3.4" stroke="currentColor"/></svg><span><b>Merchant gets the exact amount.</b> The witness fixes payTo, asset, amount and resource. Anything less reverts.</span></div>
-        <div class="g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1.5" y="5" width="9" height="6" stroke="currentColor"/><path d="M3.5 5V3.5a2.5 2.5 0 015 0V5" stroke="currentColor"/></svg><span><b>Facilitator can't redirect funds.</b> It chooses the route; the contract validates path endpoints.</span></div>
-      </div>
     </section>
   </div>
 
   <section class="ledger">
-    <div class="sec-h"><span class="label">Session ledger</span><span class="aside" id="ledgerCount">0 settlements</span></div>
+    <div class="sec-h"><span class="label">Your payments</span><span class="aside" id="ledgerCount">0 settlements</span></div>
     <div class="scroll">
       <table>
         <thead><tr><th>Time</th><th>Resource</th><th class="r">Paid</th><th class="r">Received</th><th>Route</th><th class="r">Latency</th><th>Transaction</th></tr></thead>
-        <tbody id="ledger"><tr class="empty"><td colspan="7">No settlements yet.</td></tr></tbody>
+        <tbody id="ledger"><tr class="empty"><td colspan="7">Nothing paid yet.</td></tr></tbody>
       </table>
     </div>
   </section>
 
   <footer class="foot">
-    <span class="sim-only">Simulation. Quotes are a snapshot of real Uniswap V3 routes on Base; no transactions are sent here. The same stack is live on Base mainnet: real payments in <a class="txl" href="https://basescan.org/tx/0xadb6d980d6584bfba1e7c3ba3581eff6ab424e16daed035497f64b520b134256" target="_blank" rel="noopener">AERO ↗</a> and <a class="txl" href="https://basescan.org/tx/0x02efeca3b19df9a8eb1ae623853cc25d7ae42042b3ad8cc6b54f3de6d0e77d23" target="_blank" rel="noopener">VVV ↗</a>, each settled into exactly $0.01 USDC.</span>
+    <span class="sim-only">Simulation: no transactions are sent. <a href="/" class="txl">Open the live version</a></span>
     <span class="live-only" id="liveNote">Live mode · local Anvil fork of Base mainnet.</span>
-    <a href="https://github.com/paultimfv/swap402" target="_blank" rel="noopener">Source &amp; contracts ↗</a>
+    <a href="https://github.com/paultimfv/swap402" target="_blank" rel="noopener">Source on GitHub</a>
   </footer>
 </div>
 
@@ -333,9 +323,9 @@ if (client.simulated) {
   $("mode").textContent = "Simulation";
   $("modeDot").className = "dot sim";
 } else if (cfg.hosted) {
-  $("mode").textContent = cfg.mode;
-  $("network").innerHTML = `Base · 8453 <span style="color:var(--faint)">mainnet</span>`;
-  $("liveNote").innerHTML = `Live on Base mainnet. Every settlement is a real transaction. The demo wallet pays with real AERO or VVV (one try per 15s); connect your own wallet to pay with yours. <a href="?sim">Simulation</a>`;
+  $("mode").textContent = "Live";
+  $("network").textContent = "Base mainnet";
+  $("liveNote").innerHTML = `Every payment is a real Base transaction. Demo wallet: one payment per 15s.`;
   $("connect").style.display = "";
 } else if (cfg.chainId === 84532) {
   $("mode").textContent = cfg.mode ?? "Live · testnet";
@@ -387,12 +377,11 @@ $("connect").onclick = async () => {
   }
 };
 $("mSettler").textContent = short(cfg.settler);
-$("mPermit2").textContent = short(cfg.permit2);
 $("mMerchant").textContent = short(cfg.merchant);
 
 // ---------- header telemetry ----------
 async function telemetry() {
-  try { $("block").textContent = Number(await client.blockNumber()).toLocaleString("en-US"); } catch {}
+  
   try {
     const s = await client.facilitatorStatus(cfg.facilitatorUrl);
     $("fac").textContent = s.scheme ?? "online";
@@ -473,7 +462,7 @@ async function requote() {
     $("tRate").textContent = t.symbol === "USDC" ? "1 : 1" : `1 ${t.symbol} = ${fmt(Number(out) / Number(exp), 6)} USDC`;
     $("quoteAge").textContent = `quoted ${now()}`;
     const w = wallet.find((x) => x.address === token);
-    if (w && !w.approved) notice(`${w.symbol} requires a one-time Permit2 approval before it can be used. Select Enable in the asset table.`);
+    if (w && !w.approved) notice(`Enable ${w.symbol} first. It's a one-time approval.`);
     $("pay").disabled = !(w && w.approved);
   } catch (e) {
     if (s !== seq) return;
