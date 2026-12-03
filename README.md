@@ -1,4 +1,6 @@
-# x402 · any token
+# Swap402
+
+**Pay any x402 endpoint in any token.**
 
 Token abstraction for [x402](https://x402.org). The merchant prices in USDC; the payer pays with **any ERC-20 they hold**. It takes one off-chain signature, needs no swap step and no gas from the payer, and the merchant gets exactly what it asked for.
 
