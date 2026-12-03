@@ -8,7 +8,8 @@
     "build:contracts": "cd contracts && forge build",
     "demo": "tsx src/demo/run.ts",
     "demo:cli": "tsx src/demo/cli.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo:sepolia": "X402_CHAIN=base-sepolia tsx src/demo/sepolia.ts"
   },
   "dependencies": {
     "viem": "^2.21.0"

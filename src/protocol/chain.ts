@@ -1,15 +1,47 @@
-// Chain constants + ABIs. Base mainnet addresses (the demo runs on a local Anvil fork of Base).
-import { parseAbi, type Address } from "viem";
+// Chain constants + ABIs. Base mainnet (the fork demo) and Base Sepolia (the testnet demo).
+// The active network is picked with X402_CHAIN=base-sepolia; default is Base mainnet.
+import { parseAbi, type Address, type Chain } from "viem";
+import { base, baseSepolia } from "viem/chains";
 
-export const BASE = {
+export interface ChainInfo {
+  chainId: number;
+  viemChain: Chain;
+  explorer: string;
+  network: string;
+  swapRouter02: Address;
+  quoterV2: Address;
+  v3Factory: Address;
+  weth: Address;
+  usdc: Address;
+}
+
+export const BASE: ChainInfo = {
   chainId: 8453,
+  viemChain: base,
+  explorer: "https://basescan.org",
   network: "eip155:8453",
-  swapRouter02: "0x2626664c2603336E57B271c5C0b26F421741e481" as Address,
-  quoterV2: "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a" as Address,
-  v3Factory: "0x33128a8fC17869897dcE68Ed026d694621f6FDfD" as Address,
-  weth: "0x4200000000000000000000000000000000000006" as Address,
-  usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as Address,
+  swapRouter02: "0x2626664c2603336E57B271c5C0b26F421741e481",
+  quoterV2: "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",
+  v3Factory: "0x33128a8fC17869897dcE68Ed026d694621f6FDfD",
+  weth: "0x4200000000000000000000000000000000000006",
+  usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
 };
+
+export const BASE_SEPOLIA: ChainInfo = {
+  chainId: 84532,
+  viemChain: baseSepolia,
+  explorer: "https://sepolia.basescan.org",
+  network: "eip155:84532",
+  swapRouter02: "0x94cC0AaC535CCDB3C01d6787D6413C739ae12bc4",
+  quoterV2: "0xC5290058841028F1614F3A6F0F5816cAd0df5E27",
+  v3Factory: "0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24",
+  weth: "0x4200000000000000000000000000000000000006",
+  usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", // Circle testnet USDC
+};
+
+const env = typeof process !== "undefined" ? process.env.X402_CHAIN : undefined;
+export const CHAIN: ChainInfo = env === "base-sepolia" ? BASE_SEPOLIA : BASE;
+export const chainById = (id: number) => (id === BASE_SEPOLIA.chainId ? BASE_SEPOLIA : BASE);
 
 export interface TokenInfo {
   symbol: string;
@@ -17,7 +49,8 @@ export interface TokenInfo {
   decimals: number;
 }
 
-/** Tokens the demo funds the payer with. Any ERC-20 with a Uniswap V3 route to USDC works. */
+/** Tokens the demo funds the payer with. Any ERC-20 with a Uniswap V3 route to USDC works.
+ *  The testnet demo replaces these with its own deployed tokens at startup. */
 export const DEMO_TOKENS: TokenInfo[] = [
   { symbol: "USDC", address: BASE.usdc, decimals: 6 },
   { symbol: "WETH", address: BASE.weth, decimals: 18 },

@@ -152,6 +152,7 @@
   .ledger .scroll { overflow-x: auto; }
 
   .foot { display: flex; justify-content: space-between; gap: 24px; padding: 18px 0 0; color: var(--faint); font-size: 12px; }
+  .txl { color: var(--accent); text-decoration: none; word-break: break-all; }
   .foot a { color: var(--accent); text-decoration: none; white-space: nowrap; border-bottom: 1px solid var(--line-2); }
   .foot a:hover { border-color: var(--accent); }
   .sim-only { display: none; } body.sim .sim-only { display: inline; } body.sim .live-only { display: none; }
@@ -178,7 +179,7 @@
   <div class="brand"><span class="mark"></span>ANYTOKEN <span class="sub">/ x402</span></div>
   <div class="stats">
     <div class="stat"><span class="label">Mode</span><span class="v"><span class="dot" id="modeDot"></span><span id="mode">Live · fork</span></span></div>
-    <div class="stat hide-sm"><span class="label">Network</span><span class="v">Base · 8453 <span style="color:var(--faint)">fork</span></span></div>
+    <div class="stat hide-sm"><span class="label">Network</span><span class="v" id="network">Base · 8453 <span style="color:var(--faint)">fork</span></span></div>
     <div class="stat hide-sm"><span class="label">Block</span><span class="v" id="block">–</span></div>
     <div class="stat hide-sm"><span class="label">Facilitator</span><span class="v"><span class="dot" id="facDot"></span><span id="fac">–</span></span></div>
   </div>
@@ -271,7 +272,7 @@
 
   <footer class="foot">
     <span class="sim-only">Simulation. Quotes are a snapshot of real Uniswap V3 routes on Base; no transactions are sent. The full stack (settlement contract, facilitator, SDK) runs end-to-end against a Base mainnet fork.</span>
-    <span class="live-only">Live mode · local Anvil fork of Base mainnet.</span>
+    <span class="live-only" id="liveNote">Live mode · local Anvil fork of Base mainnet.</span>
     <a href="https://github.com/paultimfv/x402-anytoken" target="_blank" rel="noopener">Source &amp; contracts ↗</a>
   </footer>
 </div>
@@ -299,7 +300,13 @@ if (client.simulated) {
   document.body.classList.add("sim");
   $("mode").textContent = "Simulation";
   $("modeDot").className = "dot sim";
+} else if (cfg.chainId === 84532) {
+  $("mode").textContent = cfg.mode ?? "Live · testnet";
+  $("network").innerHTML = `Base Sepolia · 84532`;
+  $("liveNote").textContent = "Live mode · Base Sepolia testnet. Test tokens settle into Circle testnet USDC; every settlement is a real transaction.";
 }
+const txLink = (h, n) => cfg.explorer && cfg.chainId !== 8453 && !client.simulated
+  ? `<a class="txl" href="${cfg.explorer}/tx/${h}" target="_blank" rel="noopener">${n ? short(h, n) : h} ↗</a>` : (n ? short(h, n) : h);
 const short = (a, n = 4) => a ? `${a.slice(0, 2 + n)}…${a.slice(-n)}` : "–";
 const tok = (a) => cfg.tokens.find((t) => t.address.toLowerCase() === a?.toLowerCase());
 const fmt = (v, max = 6) => {
@@ -481,7 +488,7 @@ $("pay").onclick = async () => {
       <div class="terms" style="margin-top:12px">
         <div class="row"><span class="k">Paid</span><span class="v">${fmt(paid, 10)} ${t.symbol}</span></div>
         <div class="row"><span class="k">Received by merchant</span><span class="v">${endpoint.price.replace("$", "")} USDC</span></div>
-        <div class="row"><span class="k">Transaction</span><span class="v">${settlement.transaction}${client.simulated ? ` <span class="tag" style="margin-left:6px">simulated</span>` : ""}</span></div>
+        <div class="row"><span class="k">Transaction</span><span class="v">${txLink(settlement.transaction)}${client.simulated ? ` <span class="tag" style="margin-left:6px">simulated</span>` : ""}</span></div>
       </div>`);
     ledger.unshift({ time: now(), path: endpoint.path, paid: `${fmt(paid, 8)} ${t.symbol}`, recv: `${endpoint.price.replace("$", "")} USDC`, route: quote.route.replace(/ -\d+-> /g, " → "), ms: total, tx: settlement.transaction });
     renderLedger();
@@ -498,7 +505,7 @@ function renderLedger() {
   $("ledgerCount").textContent = `${ledger.length} settlement${ledger.length === 1 ? "" : "s"}`;
   $("ledger").innerHTML = ledger.map((r) => `<tr>
     <td>${r.time}</td><td>${r.path}</td><td class="r">${r.paid}</td><td class="r">${r.recv}</td>
-    <td class="sans" style="color:var(--muted)">${r.route}</td><td class="r">${r.ms} ms</td><td style="color:var(--muted)">${short(r.tx, 8)}</td></tr>`).join("");
+    <td class="sans" style="color:var(--muted)">${r.route}</td><td class="r">${r.ms} ms</td><td style="color:var(--muted)">${txLink(r.tx, 8)}</td></tr>`).join("");
 }
 
 renderEndpoints();

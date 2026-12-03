@@ -1,11 +1,9 @@
 // One-command demo: Anvil fork of Base -> deploy settler -> fund payer with random tokens -> start
-// facilitator (:4021) + paid API & web UI (:4020).
+// facilitator (:4021) + paid API & web UI (:4020). Testnet version: sepolia.ts.
 import { spawn, execSync } from "node:child_process";
-import { createServer } from "node:http";
 import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
 import {
   createPublicClient,
   createTestClient,
@@ -24,16 +22,11 @@ import { base } from "viem/chains";
 import { BASE, DEMO_TOKENS, erc20Abi } from "../protocol/chain.js";
 import { PERMIT2_ADDRESS } from "../protocol/permit2.js";
 import { deal } from "./deal.js";
-import { createFacilitator } from "../facilitator/facilitator.js";
-import { facilitatorHandler } from "../facilitator/http.js";
-import { paywall } from "../server/paywall.js";
-import { sendJson } from "../server/util.js";
+import { startDemoServers } from "./serve.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const FORK_RPC = process.env.FORK_RPC ?? "https://mainnet.base.org";
 const RPC = "http://127.0.0.1:8545";
-const API_PORT = 4020;
-const FAC_PORT = 4021;
 
 // Anvil's well-known dev keys. Never use these anywhere real.
 const KEYS = {
@@ -103,61 +96,11 @@ async function main() {
     log(`payer ${t.symbol.padEnd(6)} ${formatUnits(bal, t.decimals)}`);
   }
 
-  // 4. Facilitator
-  const facilitator = createFacilitator({ rpcUrl: RPC, privateKey: KEYS.facilitator, settler });
-  createServer(facilitatorHandler(facilitator)).listen(FAC_PORT);
-  log(`facilitator  http://localhost:${FAC_PORT}  (/supported /quote /verify /settle)`);
-
-  // 5. Paid API + web UI
-  const merchant = privateKeyToAccount(KEYS.merchant).address;
-  const publicUrl = `http://localhost:${API_PORT}`;
-  const facilitatorUrl = `http://localhost:${FAC_PORT}`;
-
-  const fortune = paywall(
-    { amount: "10000", payTo: merchant, facilitatorUrl, settler, publicUrl, description: "One fortune, $0.01" },
-    (_req, res, { settlement }) => sendJson(res, 200, { fortune: pick(FORTUNES), paidWith: settlement.tokenIn, amountIn: settlement.amountIn, tx: settlement.transaction }),
-  );
-  const report = paywall(
-    { amount: "250000", payTo: merchant, facilitatorUrl, settler, publicUrl, description: "Market report, $0.25" },
-    async (_req, res, { settlement }) => {
-      const block = await pub.getBlockNumber();
-      sendJson(res, 200, { report: `Base block ${block}: vibes bullish, liquidity deep, fees low.`, paidWith: settlement.tokenIn, tx: settlement.transaction });
-    },
-  );
-
-  await build({
-    entryPoints: [join(ROOT, "src/client/browser.ts")],
-    bundle: true, format: "esm", platform: "browser", target: "es2022",
-    outfile: join(ROOT, "web/sdk.js"), logLevel: "warning",
+  // 4. Facilitator + paid API + web UI
+  await startDemoServers({
+    pub, rpcUrl: RPC, facilitatorKey: KEYS.facilitator, payerKey: KEYS.payer, settler,
+    merchant: privateKeyToAccount(KEYS.merchant).address, tokens: DEMO_TOKENS, mode: "Live · fork", log,
   });
-
-  const config = {
-    rpcUrl: RPC, chainId: BASE.chainId, network: BASE.network, settler, permit2: PERMIT2_ADDRESS,
-    facilitatorUrl, apiUrl: publicUrl, merchant, payerKey: KEYS.payer, tokens: DEMO_TOKENS,
-    endpoints: [
-      { path: "/api/fortune", label: "Fortune cookie", price: "$0.01" },
-      { path: "/api/report", label: "Market report", price: "$0.25" },
-    ],
-  };
-
-  createServer(async (req, res) => {
-    const path = new URL(req.url ?? "/", "http://x").pathname;
-    if (req.method === "OPTIONS") {
-      res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST" });
-      return res.end();
-    }
-    if (path === "/api/fortune") return fortune(req, res);
-    if (path === "/api/report") return report(req, res);
-    if (path === "/config.json") return sendJson(res, 200, config);
-    const file = path === "/" ? "index.html" : path.slice(1);
-    const full = join(ROOT, "web", file);
-    if (!full.startsWith(join(ROOT, "web")) || !existsSync(full)) return sendJson(res, 404, { error: "not_found" });
-    res.writeHead(200, { "content-type": file.endsWith(".js") ? "text/javascript" : "text/html" });
-    res.end(readFileSync(full));
-  }).listen(API_PORT);
-
-  log(`paid API     ${publicUrl}/api/fortune ($0.01)  ${publicUrl}/api/report ($0.25)`);
-  log(`\x1b[1mopen ${publicUrl}\x1b[0m   or run: npm run demo:cli`);
 }
 
 async function wait(pub: PublicClient, h: Promise<Hex>) {
@@ -166,14 +109,6 @@ async function wait(pub: PublicClient, h: Promise<Hex>) {
   return r;
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
-const FORTUNES = [
-  "The merchant wanted USDC. You paid in DEGEN. Both of you are happy.",
-  "A swap in time saves nine approvals.",
-  "Your bags will one day be useful. Today is that day.",
-  "He who holds cbBTC need not hold USDC.",
-  "The 402 you fear is the payment you were already able to make.",
-];
 
 main().catch((e) => { console.error(e); process.exit(1); });
 

@@ -1,7 +1,7 @@
 // Route finding over Uniswap V3 on Base: direct pool or one hop via WETH/USDC, all fee tiers.
 // Swap this file for an aggregator (0x, 1inch, Odos, Relay...) to cover more liquidity.
 import { concat, numberToHex, parseAbi, zeroAddress, type Address, type Hex, type PublicClient } from "viem";
-import { BASE, quoterV2Abi } from "./chain.js";
+import { CHAIN, quoterV2Abi } from "./chain.js";
 
 const factoryAbi = parseAbi(["function getPool(address,address,uint24) view returns (address)"]);
 const poolAbi = parseAbi(["function liquidity() view returns (uint128)"]);
@@ -9,7 +9,7 @@ const poolAbi = parseAbi(["function liquidity() view returns (uint128)"]);
 const FEES = [100, 500, 3000, 10000];
 // Quotes are batched to avoid hammering the RPC (matters a lot on a cold Anvil fork).
 const BATCH = 8;
-const HUBS: Address[] = [BASE.weth, BASE.usdc];
+const HUBS: Address[] = [CHAIN.weth, CHAIN.usdc];
 
 export interface Route {
   tokens: Address[]; // in swap order: tokenIn ... tokenOut
@@ -33,7 +33,7 @@ function liveFees(client: PublicClient, a: Address, b: Address): Promise<number[
   const key = [a, b].map((x) => x.toLowerCase()).sort().join("-");
   if (!poolCache.has(key)) {
     poolCache.set(key, Promise.all(FEES.map(async (fee) => {
-      const pool = await client.readContract({ address: BASE.v3Factory, abi: factoryAbi, functionName: "getPool", args: [a, b, fee] });
+      const pool = await client.readContract({ address: CHAIN.v3Factory, abi: factoryAbi, functionName: "getPool", args: [a, b, fee] });
       if (pool === zeroAddress) return null;
       const liq = await client.readContract({ address: pool, abi: poolAbi, functionName: "liquidity" });
       return liq > 0n ? fee : null;
@@ -60,7 +60,7 @@ export async function bestExactOutput(client: PublicClient, tokenIn: Address, to
   const results = await mapBatched(routes, async (r) => {
       try {
         const [amountIn] = await client.readContract({
-          address: BASE.quoterV2,
+          address: CHAIN.quoterV2,
           abi: quoterV2Abi,
           functionName: "quoteExactOutput",
           args: [exactOutputPath(r), amountOut],
@@ -81,7 +81,7 @@ export async function bestExactInput(client: PublicClient, tokenIn: Address, tok
   const results = await mapBatched(routes, async (r) => {
       try {
         const [amountOut] = await client.readContract({
-          address: BASE.quoterV2,
+          address: CHAIN.quoterV2,
           abi: quoterV2Abi,
           functionName: "quoteExactInput",
           args: [encodePath(r.tokens, r.fees), amountIn],

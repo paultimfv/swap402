@@ -2,7 +2,7 @@
 // The merchant only ever names the asset it wants (USDC). Which token the payer uses is not its problem.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Address } from "viem";
-import { BASE } from "../protocol/chain.js";
+import { CHAIN } from "../protocol/chain.js";
 import { PERMIT2_ADDRESS } from "../protocol/permit2.js";
 import {
   HEADER_PAYMENT,
@@ -47,9 +47,9 @@ export function paywall(opts: PaywallOptions, handler: Handler) {
     };
     const requirements: PaymentRequirements = {
       scheme: SCHEME_EXACT_SWAP,
-      network: BASE.network,
+      network: CHAIN.network,
       amount: opts.amount,
-      asset: opts.asset ?? BASE.usdc,
+      asset: opts.asset ?? CHAIN.usdc,
       payTo: opts.payTo,
       maxTimeoutSeconds: 120,
       extra: extra as unknown as Record<string, unknown>,

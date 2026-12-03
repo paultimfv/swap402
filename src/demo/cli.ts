@@ -1,15 +1,14 @@
 // End-to-end check against a running `npm run demo`: pay the same $0.01 endpoint with every token.
 import { createPublicClient, http, formatUnits, type Address, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { base } from "viem/chains";
-import { erc20Abi } from "../protocol/chain.js";
+import { chainById, erc20Abi } from "../protocol/chain.js";
 import { fetchWithAnyToken } from "../client/anytoken.js";
 
 const API = process.env.API ?? "http://localhost:4020";
 
 async function main() {
   const cfg = await (await fetch(API + "/config.json")).json();
-  const chain = { ...base, rpcUrls: { default: { http: [cfg.rpcUrl] } } };
+  const chain = { ...chainById(cfg.chainId).viemChain, rpcUrls: { default: { http: [cfg.rpcUrl] } } };
   const pub = createPublicClient({ chain, transport: http(cfg.rpcUrl) }) as PublicClient;
   const account = privateKeyToAccount(cfg.payerKey);
   const signer = { address: account.address, signTypedData: (td: any) => account.signTypedData(td) };

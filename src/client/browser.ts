@@ -1,8 +1,7 @@
 // Browser entry, bundled to web/sdk.js. Demo uses a local dev key; swap `signer` for an injected wallet in production.
 import { createPublicClient, createWalletClient, http, formatUnits, maxUint256, type Address, type Hex, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { base } from "viem/chains";
-import { erc20Abi } from "../protocol/chain.js";
+import { chainById, erc20Abi } from "../protocol/chain.js";
 import { fetchWithAnyToken, quoteFor, readPaymentRequired, type AnyTokenOptions } from "./anytoken.js";
 import { SCHEME_EXACT_SWAP } from "../protocol/types.js";
 
@@ -16,7 +15,7 @@ export interface DemoConfig {
 }
 
 export function createDemoClient(cfg: DemoConfig) {
-  const chain = { ...base, rpcUrls: { default: { http: [cfg.rpcUrl] } } };
+  const chain = { ...chainById(cfg.chainId).viemChain, rpcUrls: { default: { http: [cfg.rpcUrl] } } };
   const account = privateKeyToAccount(cfg.payerKey);
   const publicClient = createPublicClient({ chain, transport: http(cfg.rpcUrl) }) as PublicClient;
   const wallet = createWalletClient({ chain, account, transport: http(cfg.rpcUrl) });

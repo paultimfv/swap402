@@ -10,8 +10,7 @@ import {
   type PublicClient,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { base } from "viem/chains";
-import { BASE, erc20Abi, settlerAbi, DEMO_TOKENS } from "../protocol/chain.js";
+import { CHAIN, erc20Abi, settlerAbi, DEMO_TOKENS } from "../protocol/chain.js";
 import { buildTypedData, resourceHash } from "../protocol/permit2.js";
 import { bestExactOutput, describeRoute, exactOutputPath } from "../protocol/router.js";
 import {
@@ -36,14 +35,14 @@ const symbolOf = (a: Address) => DEMO_TOKENS.find((t) => t.address.toLowerCase()
 const eq = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export function createFacilitator(cfg: FacilitatorConfig) {
-  const chain = { ...base, rpcUrls: { default: { http: [cfg.rpcUrl] } } };
+  const chain = { ...CHAIN.viemChain, rpcUrls: { default: { http: [cfg.rpcUrl] } } };
   const pub = createPublicClient({ chain, transport: http(cfg.rpcUrl, { timeout: 300_000 }) }) as PublicClient;
   const account = privateKeyToAccount(cfg.privateKey);
   const wallet = createWalletClient({ chain, account, transport: http(cfg.rpcUrl) });
   const slippageBps = BigInt(cfg.slippageBps ?? 100);
 
   async function quote(q: QuoteRequest): Promise<QuoteResponse> {
-    if (q.network !== BASE.network) throw new Error(`unsupported network ${q.network}`);
+    if (q.network !== CHAIN.network) throw new Error(`unsupported network ${q.network}`);
     const amountOut = BigInt(q.amountOut);
     if (eq(q.tokenIn, q.tokenOut)) {
       return { ...q, amountIn: q.amountOut, maxIn: q.amountOut, route: symbolOf(q.tokenIn) + " (direct)" };
@@ -63,7 +62,7 @@ export function createFacilitator(cfg: FacilitatorConfig) {
     const p = payment.payload;
     const fail = (invalidReason: string) => ({ isValid: false, invalidReason, payer: p?.payer });
     if (req.scheme !== SCHEME_EXACT_SWAP || payment.accepted?.scheme !== SCHEME_EXACT_SWAP) return fail("unsupported_scheme");
-    if (req.network !== BASE.network) return fail("unsupported_network");
+    if (req.network !== CHAIN.network) return fail("unsupported_network");
     const extra = req.extra as unknown as ExactSwapExtra;
     if (!eq(extra.settler, cfg.settler)) return fail("unknown_settler");
 
@@ -74,7 +73,7 @@ export function createFacilitator(cfg: FacilitatorConfig) {
     if (p.witness.resource !== resourceHash(payment.resource.url)) return fail("resource_mismatch");
     if (BigInt(p.permit.deadline) < BigInt(Math.floor(Date.now() / 1000)) + 6n) return fail("expired");
 
-    const typed = buildTypedData(BASE.chainId, cfg.settler, p, extra.permit2);
+    const typed = buildTypedData(CHAIN.chainId, cfg.settler, p, extra.permit2);
     const sigOk = await verifyTypedData({ address: p.payer, signature: p.signature, ...typed });
     if (!sigOk) return fail("invalid_signature");
 
@@ -120,7 +119,7 @@ export function createFacilitator(cfg: FacilitatorConfig) {
   }
 
   return {
-    supported: () => ({ kinds: [{ x402Version: 2, scheme: SCHEME_EXACT_SWAP, network: BASE.network }], settler: cfg.settler }),
+    supported: () => ({ kinds: [{ x402Version: 2, scheme: SCHEME_EXACT_SWAP, network: CHAIN.network }], settler: cfg.settler }),
     quote,
     verify: async (payment: PaymentPayload, req: PaymentRequirements): Promise<VerifyResponse> => {
       const { path: _path, ...rest } = await verify(payment, req);
