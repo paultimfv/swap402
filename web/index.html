@@ -233,7 +233,7 @@
     <!-- assets -->
     <section class="col">
       <div class="sec-h"><span class="label">Pay with</span></div>
-      <div class="acct" style="gap:10px"><span class="label" style="letter-spacing:.08em;white-space:nowrap" id="payerLabel">Payer</span><span class="mono" id="addr">–</span><button class="tag btn" id="connect" style="display:none;white-space:nowrap;cursor:pointer">Connect wallet</button></div>
+      <div class="acct" style="gap:10px"><span class="label" style="letter-spacing:.08em;white-space:nowrap" id="payerLabel">Payer</span><span class="mono" id="addr">–</span><button class="tag btn" id="connect" style="display:none;white-space:nowrap;cursor:pointer">Connect</button></div>
       <table class="assets">
         <thead><tr><th>Asset</th><th class="r">Balance</th><th class="r">Permit2</th></tr></thead>
         <tbody id="tokens"></tbody>
@@ -358,21 +358,21 @@ let wallet = [];
 let lastQuote = null;
 const ledger = [];
 
-$("addr").textContent = short(client.address, 6);
+$("addr").textContent = short(client.address, 4);
 if (cfg.hosted) $("payerLabel").textContent = "Demo wallet";
 $("connect").onclick = async () => {
   const b = $("connect"); b.disabled = true; b.textContent = "Connecting…";
   try {
     client = await sdk.createInjectedClient(cfg);
     $("payerLabel").textContent = "Your wallet";
-    $("addr").textContent = short(client.address, 6);
+    $("addr").textContent = short(client.address, 4);
     b.style.display = "none";
     await refresh();
     const held = wallet.find((t) => Number(t.balance) > 0);
     if (held) token = held.address;
     await refresh(); requote();
   } catch (e) {
-    b.disabled = false; b.textContent = "Connect wallet";
+    b.disabled = false; b.textContent = "Connect";
     notice(e.message, true);
   }
 };
