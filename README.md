@@ -2,7 +2,7 @@
 
 **Pay any x402 endpoint in any token.**
 
-Token abstraction for [x402](https://x402.org). The merchant prices in USDC; the payer pays with **any ERC-20 they hold**. It takes one off-chain signature, needs no swap step and no gas from the payer, and the merchant gets exactly what it asked for.
+Token abstraction for [x402](https://x402.org). The merchant prices in USDC and the payer pays with any ERC-20 they hold. The payer signs once off-chain and pays no gas; the merchant receives the exact USDC amount.
 
 **Live on Base mainnet.** The settler is deployed at [`0x96a0…3483`](https://basescan.org/address/0x96a0beb306911588bd3a8dc7ce6abee639e53483), and these payments went through the full x402 flow with real tokens:
 
@@ -27,18 +27,6 @@ client                         resource server                  facilitator     
   │                                │                                │                             │ refund leftover DEGEN to payer
   │◀──── 200 + PAYMENT-RESPONSE ───│◀───────── {success, tx} ───────│
 ```
-
-## Why it matters
-
-x402 settles in one asset, which in practice means USDC on Base. That is fine for merchants and a tax on payers: an agent or wallet that holds ETH, AERO, cbBTC or a memecoin has to swap first, which takes a separate transaction, gas, a DEX UI and a second decision. Agents are funded from treasuries, grants and trading PnL, not only from stablecoin top-ups, so a single-asset rail leaves payers out at exactly the point where paying should be automatic.
-
-Token abstraction removes that step without asking the merchant to change anything about pricing or accounting. Three things follow:
-
-- **Wider payer base for every x402 endpoint.** In proxy mode (below), any existing USDC-priced service becomes payable in any liquid Base token, with no merchant integration.
-- **A fee slot for facilitators.** Today facilitators compete on a free `exact` settlement. A swap is a natural place for a small spread or an explicit `fee` field in the signed witness, which gives facilitators a business model beyond subsidised gas.
-- **Order flow for DEX liquidity.** Every non-USDC payment is a small exact-output swap into USDC. At agent-payment volumes that is a new, steady, price-insensitive source of flow for Base pools, and whoever routes it chooses the venue.
-
-The open questions are economic, not technical: how much of x402 payer volume holds non-USDC balances, whether swap cost at $0.01–$1 sizes stays below what payers will tolerate (fine on Base V3 pools for majors, harder for long-tail tokens), and who captures the routing margin: facilitators, wallets or aggregators.
 
 ## Why this shape
 
